@@ -3,6 +3,12 @@
 All notable changes to shadowdesk. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- OpenBB venue that reads bars from any installed OpenBB data provider (read-only).
+
 ## 0.1.0 (2026-12-21)
 
 The first public version. shadowdesk runs a trading desk for your own account

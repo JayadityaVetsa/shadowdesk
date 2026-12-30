@@ -75,7 +75,8 @@ def test_openbb_requires_the_equity_router():
         OpenBBMarketData(obb=SimpleNamespace())
 
 
-def test_openbb_works_from_desk_config_and_sim_saves_the_input(desk, tmp_path, monkeypatch):
+@pytest.fixture
+def saved_openbb_run(desk, tmp_path, monkeypatch):
     raw = yaml.safe_load(desk.read_text(encoding="utf-8"))
     data = {"source": "openbb", "provider": "local-stub"}
     raw["strategies"]["equity-trend"]["data"] = data
@@ -97,4 +98,24 @@ def test_openbb_works_from_desk_config_and_sim_saves_the_input(desk, tmp_path, m
     data["offline_path"] = str(snapshot_path)
     desk.write_text(yaml.safe_dump(raw), encoding="utf-8")
     monkeypatch.setitem(sys.modules, "openbb", None)
-    run_sim(load_config(desk, "equity-trend"), tmp_path / "rerun")
+    return load_config(desk, "equity-trend"), run_dir
+
+
+def test_openbb_sim_uses_saved_input_offline(saved_openbb_run, tmp_path):
+    cfg, _ = saved_openbb_run
+    run_sim(cfg, tmp_path / "rerun")
+
+
+def test_openbb_offline_replace_preserves_existing_run(saved_openbb_run):
+    cfg, run_dir = saved_openbb_run
+    snapshot = run_dir / "openbb-bars.csv"
+    journal = run_dir / "journal.jsonl"
+    original_snapshot = snapshot.read_bytes()
+    original_journal = journal.read_bytes()
+
+    with pytest.raises(ValueError, match="--out"):
+        run_sim(cfg, run_dir, replace=True)
+
+    assert snapshot.read_bytes() == original_snapshot
+    assert journal.read_bytes() == original_journal
+    assert not list(run_dir.parent.glob("run.superseded-*"))

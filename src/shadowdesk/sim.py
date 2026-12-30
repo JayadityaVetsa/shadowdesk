@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import shutil
 from dataclasses import dataclass
+from os.path import abspath
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,19 @@ def run_sim(
     has_run = run_dir.exists() and any(run_dir.iterdir())
     if has_run and not replace:
         raise FileExistsError(f"{run_dir} already has a run; pass --replace or --out")
+    bars_path = cfg.resolve(path) if path else None
+    if (
+        has_run
+        and bars_path is not None
+        and (
+            Path(abspath(bars_path)).is_relative_to(Path(abspath(run_dir)))
+            or bars_path.resolve().is_relative_to(run_dir.resolve())
+        )
+    ):
+        raise ValueError(
+            "Cannot replace a run containing its local bar input. "
+            "Use --out to select a different directory."
+        )
     symbols = sorted(cfg.symbols)
     if fetch_openbb:
         adapter = build_feed(cfg)
@@ -108,8 +122,8 @@ def run_sim(
             n += 1
         shutil.move(str(run_dir), str(archived))
     run_dir.mkdir(parents=True, exist_ok=True)
-    if path:
-        feed = LocalBars(cfg.resolve(path))
+    if bars_path is not None:
+        feed = LocalBars(bars_path)
     else:
         snapshot_path = run_dir / "openbb-bars.csv"
         with snapshot_path.open("w", encoding="utf-8", newline="") as file:

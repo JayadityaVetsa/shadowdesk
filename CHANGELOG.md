@@ -8,6 +8,7 @@ All notable changes to shadowdesk. The format follows
 ### Added
 
 - OpenBB venue that reads bars from any installed OpenBB data provider (read-only).
+- `voice_ref` journal records that link a proposal or approval to a voicegate recording by id and hash; only references and digests are stored (esploro-group/voicegate#37).
 
 ## 0.1.0 (2026-12-21)
 
